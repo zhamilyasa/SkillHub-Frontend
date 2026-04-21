@@ -31,14 +31,27 @@
 }
 
 .primaryBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
     background: #4f46e5;
     color: white;
     padding: 0.625rem 1.25rem;
     border-radius: 0.75rem;
     font-size: 0.875rem;
     font-weight: 700;
+    line-height: 1.25;
     box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.4);
     transition: all 0.2s;
+    border: none;
+    cursor: pointer;
+}
+
+.primaryBtnIcon {
+    flex-shrink: 0;
+    width: 1.125rem;
+    height: 1.125rem;
 }
 
 .primaryBtn:hover {
@@ -217,6 +230,17 @@
     color: #1f2937;
 }
 
+.draftBadge {
+    margin-left: 0.35rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: #fef3c7;
+    color: #92400e;
+}
+
 .cardBody {
     padding: 1.5rem;
     flex: 1;
@@ -306,8 +330,24 @@
     color: #4f46e5;
 }
 
+.bookmarkBtnSaved {
+    color: #4f46e5;
+}
+
+.bookmarkBtnSaved:hover {
+    color: #4338ca;
+}
+
 .likeBtn:hover {
     color: #ef4444;
+}
+
+.likeBtnLiked {
+    color: #ef4444;
+}
+
+.likeBtnLiked:hover {
+    color: #dc2626;
 }
 
 .statValue {

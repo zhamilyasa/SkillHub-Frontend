@@ -55,8 +55,6 @@ export interface User {
     universite?: string;
     bio?: string;
     role?: string;
-    status?: 'STUDENT' | 'MENTOR';
-    skills: string[];
     skillLevels: SkillLevel[];
     avatar: string;
     isMentor: boolean;
@@ -72,19 +70,33 @@ export interface User {
 export type DifficultyLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type AIStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
+/** Жизненный цикл публикации статьи */
+export type ArticlePublicationStatus = 'DRAFT' | 'PUBLISHED' | 'DELETED';
+
+/** Вердикт AI-модерации (мягкая рекомендация) */
+export type AiModerationVerdict = 'APPROVED' | 'NEEDS_REVISION' | 'REJECTED';
+
 export interface Article {
     id: number;
     roomId: number;
-    userId: number; // Matches Java backend (called authorId in some places, but backend uses userId)
+    userId: number;
     title: string;
     content: string;
     difficultyLevel?: DifficultyLevel;
-    authorId?: number; // Keep for legacy/compat if needed
+    authorId?: number;
     createdAt: string;
     updatedAt?: string;
-    aiScore?: number;
-    aiReviewStatus?: AIStatus;
+    publicationStatus?: ArticlePublicationStatus;
+    aiModerationVerdict?: AiModerationVerdict;
+    aiModerationNote?: string | null;
+    /** С бэкенда: показать модалку выхода (черновик + NEEDS_REVISION). */
+    suggestPublicationChoiceOnLeave?: boolean;
     tags?: string[];
+    /** Только для PUBLISHED; счётчик виден всем. */
+    likesCount?: number;
+    /** Флаги при запросе с query viewerUserId. */
+    likedByViewer?: boolean;
+    savedByViewer?: boolean;
 }
 
 export interface Post {
@@ -103,11 +115,10 @@ export interface Comment {
     id: number;
     postId: number;
     userId: number;
-    authorName?: string; // Optional if joined from frontend
+    authorName?: string;
     content: string;
     isAccepted: boolean;
     createdAt: string;
-    updatedAt?: string;
 }
 
 export interface WikiEntry {
@@ -115,5 +126,6 @@ export interface WikiEntry {
     roomId: number;
     title: string;
     content: string;
-    updatedAt: string;
+    createdAt: string;
+    updatedAt?: string;
 }

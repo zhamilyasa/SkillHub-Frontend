@@ -208,3 +208,9 @@
     color: #475569;
     margin-bottom: 0.5rem;
 }
+
+.noSearchResults {
+    text-align: center;
+    color: #64748b;
+    padding: 2rem 1rem;
+}

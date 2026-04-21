@@ -352,7 +352,8 @@ const ProfilePage: React.FC = () => {
                                                         <Heart size={14} /> 0
                                                     </div>
                                                     <div className={`${styles.metaLink} ${styles.aiScore}`}>
-                                                        <Bot size={14} /> AI: {article.aiScore ? article.aiScore.toFixed(1) : '—'}
+                                                        <Bot size={14} /> AI:{' '}
+                                                        {article.aiModerationVerdict ?? '—'}
                                                     </div>
                                                 </div>
                                             </article>

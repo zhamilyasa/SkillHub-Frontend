@@ -11,7 +11,9 @@ import {
     Calendar,
     FileText,
     ArrowLeft,
-    Loader
+    Loader,
+    Pencil,
+    Trash2
 } from 'lucide-react';
 // @ts-ignore
 import html2pdf from 'html2pdf.js';
@@ -20,6 +22,7 @@ import 'highlight.js/styles/atom-one-dark.css';
 import { contentService } from '../api/contentService';
 import { userService } from '../api/userService';
 import type { Article, User } from '../types';
+import { useAuth } from '../context/AuthContext';
 import Button from '../components/Button';
 import styles from './ArticleDetailPage.module.css';
 
@@ -27,6 +30,7 @@ const ArticleDetailPage: React.FC = () => {
     const { roomId, articleId } = useParams<{ roomId: string; articleId: string }>();
     const navigate = useNavigate();
     const { t } = useTranslation();
+    const { user } = useAuth();
     const articleRef = useRef<HTMLDivElement>(null);
 
     const [article, setArticle] = useState<Article | null>(null);
@@ -38,31 +42,87 @@ const ArticleDetailPage: React.FC = () => {
     const [activeId, setActiveId] = useState<string>('');
 
     const fetchData = async () => {
-        if (!articleId) return;
+        if (!articleId || !roomId) return;
         setLoading(true);
         try {
-            const articles = await contentService.getArticlesByRoom(Number(roomId));
-            const found = articles.find(a => a.id === Number(articleId));
-
-            if (found) {
-                setArticle(found);
-                const userProfile = await userService.getUserById(found.userId).catch(() => null);
-                setAuthor(userProfile);
-            } else {
-                toast.error('Статья не найдена');
+            const found = await contentService.getArticle(Number(articleId), user?.id);
+            if (found.roomId !== Number(roomId)) {
+                toast.error(t('article.notFound') || 'Статья не найдена');
                 navigate(`/rooms/${roomId}/articles`);
+                return;
             }
+            setArticle(found);
+            const userProfile = await userService.getUserById(found.userId).catch(() => null);
+            setAuthor(userProfile);
         } catch (error) {
             console.error('Failed to fetch article details:', error);
             toast.error(t('common.error'));
+            navigate(`/rooms/${roomId}/articles`);
         } finally {
             setLoading(false);
         }
     };
 
+    const handleDelete = async () => {
+        if (!article || !window.confirm(t('article.deleteConfirm'))) return;
+        try {
+            await contentService.deleteArticle(article.id);
+            toast.success(t('article.deleted'));
+            navigate(`/rooms/${roomId}/articles`);
+        } catch (e) {
+            console.error(e);
+            toast.error(t('common.error'));
+        }
+    };
+
     useEffect(() => {
         fetchData();
-    }, [articleId]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [articleId, roomId, user?.id]);
+
+    const isPublished = article?.publicationStatus === 'PUBLISHED';
+
+    const patchArticle = (patch: Partial<Article>) => {
+        setArticle((prev) => (prev ? { ...prev, ...patch } : prev));
+    };
+
+    const handleToggleSave = async () => {
+        if (!article || !user || !isPublished) return;
+        const was = Boolean(article.savedByViewer);
+        patchArticle({ savedByViewer: !was });
+        try {
+            if (was) {
+                await contentService.unsaveArticle(article.id, user.id);
+            } else {
+                await contentService.saveArticle(article.id, user.id);
+            }
+        } catch (e) {
+            console.error(e);
+            patchArticle({ savedByViewer: was });
+            toast.error(t('common.error'));
+        }
+    };
+
+    const handleToggleLike = async () => {
+        if (!article || !user || !isPublished) return;
+        const was = Boolean(article.likedByViewer);
+        const prevCount = article.likesCount ?? 0;
+        patchArticle({
+            likedByViewer: !was,
+            likesCount: Math.max(0, was ? prevCount - 1 : prevCount + 1),
+        });
+        try {
+            if (was) {
+                await contentService.unlikeArticle(article.id, user.id);
+            } else {
+                await contentService.likeArticle(article.id, user.id);
+            }
+        } catch (e) {
+            console.error(e);
+            patchArticle({ likedByViewer: was, likesCount: prevCount });
+            toast.error(t('common.error'));
+        }
+    };
 
     useEffect(() => {
         if (!article) return;
@@ -172,20 +232,73 @@ const ArticleDetailPage: React.FC = () => {
                     </button>
 
                     <div className={styles.headerActions}>
-                        <button className={styles.actionBtn}><Share2 size={18} /></button>
-                        <button className={styles.actionBtn}><Bookmark size={18} /></button>
-                        <button 
-                            className={styles.actionBtn} 
+                        {user?.id === article.userId && (
+                            <>
+                                <button
+                                    type="button"
+                                    className={styles.actionBtn}
+                                    title={t('article.edit')}
+                                    onClick={() =>
+                                        navigate(`/rooms/${roomId}/articles/${article.id}/edit`)
+                                    }
+                                >
+                                    <Pencil size={18} />
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.actionBtn}
+                                    title={t('common.delete')}
+                                    onClick={handleDelete}
+                                >
+                                    <Trash2 size={18} />
+                                </button>
+                            </>
+                        )}
+                        <button type="button" className={styles.actionBtn}><Share2 size={18} /></button>
+                        {isPublished && user ? (
+                            <button
+                                type="button"
+                                className={`${styles.actionBtn} ${article.savedByViewer ? styles.bookmarkSaved : ''}`}
+                                title={
+                                    article.savedByViewer
+                                        ? t('article.unsave') || 'Убрать из сохранённых'
+                                        : t('article.save') || 'Сохранить'
+                                }
+                                aria-pressed={article.savedByViewer}
+                                onClick={handleToggleSave}
+                            >
+                                <Bookmark size={18} fill={article.savedByViewer ? 'currentColor' : 'none'} />
+                            </button>
+                        ) : null}
+                        <button
+                            type="button"
+                            className={styles.actionBtn}
                             onClick={handleDownloadPDF}
                             disabled={downloading}
                             title={t('common.downloadPDF') || 'Скачать PDF'}
                         >
                             {downloading ? <Loader size={18} className={styles.spinning} /> : <FileText size={18} />}
                         </button>
-                        <button className={`${styles.actionBtn} ${styles.likeBtn}`}>
-                            <Heart size={18} />
-                            <span>0</span>
-                        </button>
+                        {isPublished ? (
+                            <button
+                                type="button"
+                                className={`${styles.actionBtn} ${styles.likeBtn} ${
+                                    article.likedByViewer ? styles.likeBtnLiked : ''
+                                }`}
+                                title={t('article.like') || 'Лайк'}
+                                aria-pressed={article.likedByViewer}
+                                onClick={() => {
+                                    if (!user) {
+                                        toast.error(t('common.loginRequired') || 'Войдите, чтобы ставить лайки');
+                                        return;
+                                    }
+                                    void handleToggleLike();
+                                }}
+                            >
+                                <Heart size={18} fill={article.likedByViewer ? 'currentColor' : 'none'} />
+                                <span>{article.likesCount ?? 0}</span>
+                            </button>
+                        ) : null}
                     </div>
                 </header>
 
@@ -201,7 +314,7 @@ const ArticleDetailPage: React.FC = () => {
                         </div>
                         <div className={styles.aiBadge}>
                             <Bot size={14} />
-                            AI Score: {article.aiScore?.toFixed(1) || '—'}
+                            AI: {article.aiModerationVerdict ?? '—'}
                         </div>
                         <div className={styles.metaInfo}>
                             <Clock size={14} />
@@ -219,6 +332,12 @@ const ArticleDetailPage: React.FC = () => {
                     </div>
 
                     <h1 className={styles.title}>{article.title}</h1>
+
+                    {article.aiModerationNote ? (
+                        <p className={styles.moderationNote} role="status">
+                            <strong>AI-модерация:</strong> {article.aiModerationNote}
+                        </p>
+                    ) : null}
 
                     <div className={styles.authorSection}>
                         <img

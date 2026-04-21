@@ -1,39 +1,163 @@
 import { getServiceClient } from './client';
-import type { Article, Post, Comment, WikiEntry, AIStatus } from '../types';
+import type {
+    Article,
+    Post,
+    Comment,
+    WikiEntry,
+    AiModerationVerdict,
+    ArticlePublicationStatus,
+} from '../types';
 
 const apiClient = getServiceClient('CONTENT');
 
+/** На случай snake_case в JSON или пропуска полей прокси. */
+function normalizeArticle(row: Article): Article {
+    const r = row as unknown as Record<string, unknown>;
+    const next: Article = { ...row };
+    if (next.publicationStatus == null && r.publication_status != null) {
+        next.publicationStatus = r.publication_status as Article['publicationStatus'];
+    }
+    if (next.aiModerationVerdict == null && r.ai_moderation_verdict != null) {
+        next.aiModerationVerdict = r.ai_moderation_verdict as Article['aiModerationVerdict'];
+    }
+    if (next.aiModerationNote == null && r.ai_moderation_note != null) {
+        next.aiModerationNote = r.ai_moderation_note as string | null;
+    }
+    const s = r.suggestPublicationChoiceOnLeave ?? r.suggest_publication_choice_on_leave;
+    if (next.suggestPublicationChoiceOnLeave == null && typeof s === 'boolean') {
+        next.suggestPublicationChoiceOnLeave = s;
+    }
+    if (next.likesCount == null && r.likes_count != null) {
+        next.likesCount = Number(r.likes_count);
+    }
+    if (next.likedByViewer == null && r.liked_by_viewer != null) {
+        next.likedByViewer = Boolean(r.liked_by_viewer);
+    }
+    if (next.savedByViewer == null && r.saved_by_viewer != null) {
+        next.savedByViewer = Boolean(r.saved_by_viewer);
+    }
+    return next;
+}
+
+function viewerParams(viewerUserId?: number) {
+    return viewerUserId != null ? { params: { viewerUserId } } : {};
+}
+
+/** POST/PUT статьи ждут AI-модерацию на ContentService (Groq), дольше обычного HTTP. */
+const ARTICLE_AI_MODERATION_TIMEOUT_MS = 120_000;
+
+async function syncPublicationStatusInner(
+    article: Article,
+    publicationStatus: ArticlePublicationStatus
+): Promise<Article> {
+    if (article.id == null) {
+        throw new Error('Article id is required');
+    }
+    const response = await apiClient.put<Article>(
+        `/articles/${article.id}`,
+        {
+            title: article.title,
+            content: article.content,
+            userId: article.userId,
+            roomId: article.roomId,
+            difficultyLevel: article.difficultyLevel ?? 'BEGINNER',
+            publicationStatus,
+        },
+        { timeout: ARTICLE_AI_MODERATION_TIMEOUT_MS }
+    );
+    const out = normalizeArticle(response.data);
+    if (out.publicationStatus !== publicationStatus) {
+        throw new Error(
+            'Publication status was not applied. Rebuild ContentService so PUT /articles/{id} accepts publicationStatus and skips AI when only status changes.'
+        );
+    }
+    return out;
+}
+
 export const contentService = {
     // Articles
-    getArticlesByRoom: async (roomId: number): Promise<Article[]> => {
-        const response = await apiClient.get<Article[]>(`/articles/room/${roomId}`);
-        return response.data;
+    getAllArticles: async (viewerUserId?: number): Promise<Article[]> => {
+        const response = await apiClient.get<Article[]>('/articles', viewerParams(viewerUserId));
+        return response.data.map(normalizeArticle);
+    },
+    /** Только PUBLISHED (без черновиков и удалённых). */
+    getArticlesByRoom: async (roomId: number, viewerUserId?: number): Promise<Article[]> => {
+        const response = await apiClient.get<Article[]>(
+            `/articles/room/${roomId}`,
+            viewerParams(viewerUserId)
+        );
+        return response.data.map(normalizeArticle);
+    },
+    /** Только DRAFT в комнате. */
+    getDraftArticlesByRoom: async (roomId: number): Promise<Article[]> => {
+        const response = await apiClient.get<Article[]>(`/articles/room/${roomId}/drafts`);
+        return response.data.map(normalizeArticle);
     },
     getArticlesByUser: async (userId: number): Promise<Article[]> => {
         const response = await apiClient.get<Article[]>(`/articles/user/${userId}`);
-        return response.data;
+        return response.data.map(normalizeArticle);
     },
-    getArticle: async (id: number): Promise<Article> => {
-        const response = await apiClient.get<Article>(`/articles/${id}`);
-        return response.data;
+    getArticle: async (id: number, viewerUserId?: number): Promise<Article> => {
+        const response = await apiClient.get<Article>(`/articles/${id}`, viewerParams(viewerUserId));
+        return normalizeArticle(response.data);
     },
     createArticle: async (article: Partial<Article>): Promise<Article> => {
-        const response = await apiClient.post<Article>('/articles', article);
-        return response.data;
+        const response = await apiClient.post<Article>('/articles', article, {
+            timeout: ARTICLE_AI_MODERATION_TIMEOUT_MS,
+        });
+        return normalizeArticle(response.data);
     },
     updateArticle: async (id: number, article: Partial<Article>): Promise<Article> => {
-        const response = await apiClient.put<Article>(`/articles/${id}`, article);
-        return response.data;
+        const response = await apiClient.put<Article>(`/articles/${id}`, article, {
+            timeout: ARTICLE_AI_MODERATION_TIMEOUT_MS,
+        });
+        return normalizeArticle(response.data);
     },
     deleteArticle: async (id: number): Promise<void> => {
         await apiClient.delete(`/articles/${id}`);
     },
-    updateAIReview: async (id: number, status: AIStatus, score?: number): Promise<Article> => {
+    /**
+     * Смена publicationStatus (DRAFT | PUBLISHED | DELETED) без повторного AI,
+     * если текст и уровень сложности не менялись — через PUT /articles/{id}.
+     */
+    syncPublicationStatus: async (
+        article: Article,
+        publicationStatus: ArticlePublicationStatus
+    ): Promise<Article> => {
+        return syncPublicationStatusInner(article, publicationStatus);
+    },
+    /** Когда есть только id: GET, затем syncPublicationStatus. */
+    updatePublicationStatus: async (
+        id: number,
+        publicationStatus: ArticlePublicationStatus
+    ): Promise<Article> => {
+        const { data } = await apiClient.get<Article>(`/articles/${id}`);
+        return syncPublicationStatusInner(normalizeArticle(data), publicationStatus);
+    },
+    updateAIReview: async (id: number, verdict: AiModerationVerdict, note?: string): Promise<Article> => {
         const params = new URLSearchParams();
-        params.append('status', status);
-        if (score !== undefined) params.append('score', score.toString());
+        params.append('verdict', verdict);
+        if (note !== undefined && note !== '') params.append('note', note);
         const response = await apiClient.put<Article>(`/articles/${id}/ai-review?${params.toString()}`);
-        return response.data;
+        return normalizeArticle(response.data);
+    },
+
+    /** Закладка опубликованной статьи (не меняет publicationStatus). */
+    saveArticle: async (articleId: number, userId: number): Promise<void> => {
+        await apiClient.post(`/articles/${articleId}/save`, { userId });
+    },
+    unsaveArticle: async (articleId: number, userId: number): Promise<void> => {
+        await apiClient.delete(`/articles/${articleId}/save`, { params: { userId } });
+    },
+    likeArticle: async (articleId: number, userId: number): Promise<void> => {
+        await apiClient.post(`/articles/${articleId}/like`, { userId });
+    },
+    unlikeArticle: async (articleId: number, userId: number): Promise<void> => {
+        await apiClient.delete(`/articles/${articleId}/like`, { params: { userId } });
+    },
+    getSavedArticles: async (userId: number): Promise<Article[]> => {
+        const response = await apiClient.get<Article[]>(`/articles/users/${userId}/saved`);
+        return response.data.map(normalizeArticle);
     },
 
     // Posts & Discussions
@@ -86,5 +210,5 @@ export const contentService = {
     createWikiFromArticle: async (articleId: number): Promise<WikiEntry> => {
         const response = await apiClient.post<WikiEntry>(`/wiki/from-article/${articleId}`);
         return response.data;
-    }
+    },
 };

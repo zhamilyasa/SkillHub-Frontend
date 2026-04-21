@@ -10,6 +10,8 @@ i18n
     .init({
         supportedLngs: ['ru', 'en', 'kk'],
         fallbackLng: 'ru',
+        /** Убирает служебное сообщение в консоль про Locize (i18next ≥ 23). */
+        showSupportNotice: false,
         detection: {
             order: ['localStorage', 'cookie', 'htmlTag', 'path', 'subdomain'],
             caches: ['localStorage'],

@@ -1,7 +1,6 @@
 import React from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import Link from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import { common, createLowlight } from 'lowlight';
@@ -39,9 +38,10 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChange, plac
                 heading: {
                     levels: [1, 2, 3],
                 },
-            }),
-            Link.configure({
-                openOnClick: false,
+                // Starter Kit v3 уже подключает Link; отдельный импорт даёт дубликат «link».
+                link: {
+                    openOnClick: false,
+                },
             }),
             Placeholder.configure({
                 placeholder: placeholder || 'Начните писать...',
@@ -51,7 +51,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ content, onChange, plac
             }),
         ],
         editorProps: {
-            handlePaste: (view, event) => {
+            handlePaste: (_view, event) => {
                 const text = event.clipboardData?.getData('text/plain');
                 if (text && (text.includes('# ') || text.includes('## ') || text.includes('### '))) {
                     // Very simple markdown-to-html conversion for headers on paste

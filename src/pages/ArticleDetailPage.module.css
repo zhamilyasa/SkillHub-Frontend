@@ -78,6 +78,25 @@
     font-weight: 700;
 }
 
+.likeBtnLiked {
+    color: #ef4444;
+    border-color: #fecaca;
+}
+
+.likeBtnLiked:hover {
+    color: #dc2626;
+    border-color: #fca5a5;
+}
+
+.bookmarkSaved {
+    color: #4f46e5;
+    border-color: #c7d2fe;
+}
+
+.bookmarkSaved:hover {
+    color: #4338ca;
+}
+
 .mainContent {
     background: white;
     padding: 3rem;
@@ -145,6 +164,17 @@
     line-height: 1.1;
     margin-bottom: 2rem;
     letter-spacing: -0.025em;
+}
+
+.moderationNote {
+    margin: -1.25rem 0 1.75rem;
+    padding: 0.875rem 1rem;
+    border-radius: 0.75rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 0.9375rem;
+    line-height: 1.5;
 }
 
 .authorSection {
@@ -456,4 +486,4 @@
     display: flex;
     justify-content: flex-end;
     margin-top: 1rem;
-}
+}

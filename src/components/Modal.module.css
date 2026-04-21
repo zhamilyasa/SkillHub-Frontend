@@ -8,7 +8,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 50;
+    /* Выше sticky-навигации страниц (часто z-index: 50) */
+    z-index: 1100;
     padding: 1rem;
 }
 
@@ -52,4 +53,11 @@
     display: flex;
     justify-content: flex-end;
     gap: 1rem;
+}
+
+.footerStack {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0.5rem;
 }

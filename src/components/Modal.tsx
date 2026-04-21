@@ -9,12 +9,29 @@ interface ModalProps {
     title: string;
     children: React.ReactNode;
     footer?: React.ReactNode;
+    /** Вертикальный блок кнопок на всю ширину футера */
+    footerVariant?: 'row' | 'stack';
+    /** По умолчанию true: клик по затемнению закрывает модалку */
+    closeOnBackdropClick?: boolean;
+    /** По умолчанию true */
+    closeOnEscape?: boolean;
+    showCloseButton?: boolean;
 }
 
-const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer }) => {
+const Modal: React.FC<ModalProps> = ({
+    isOpen,
+    onClose,
+    title,
+    children,
+    footer,
+    footerVariant = 'row',
+    closeOnBackdropClick = true,
+    closeOnEscape = true,
+    showCloseButton = true,
+}) => {
     useEffect(() => {
         const handleEscape = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Escape' && closeOnEscape) onClose();
         };
 
         if (isOpen) {
@@ -26,24 +43,32 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer 
             document.body.style.overflow = 'unset';
             window.removeEventListener('keydown', handleEscape);
         };
-    }, [isOpen, onClose]);
+    }, [isOpen, onClose, closeOnEscape]);
 
     if (!isOpen) return null;
 
     return ReactDOM.createPortal(
-        <div className={styles.overlay} onClick={onClose}>
+        <div className={styles.overlay} onClick={closeOnBackdropClick ? onClose : undefined}>
             <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
                 <div className={styles.header}>
                     <h3 className={styles.title}>{title}</h3>
-                    <button className={styles.closeButton} onClick={onClose}>
-                        <X size={20} />
-                    </button>
+                    {showCloseButton && (
+                        <button type="button" className={styles.closeButton} onClick={onClose}>
+                            <X size={20} />
+                        </button>
+                    )}
                 </div>
                 <div className={styles.body}>
                     {children}
                 </div>
                 {footer && (
-                    <div className={styles.footer}>
+                    <div
+                        className={
+                            footerVariant === 'stack'
+                                ? `${styles.footer} ${styles.footerStack}`
+                                : styles.footer
+                        }
+                    >
                         {footer}
                     </div>
                 )}

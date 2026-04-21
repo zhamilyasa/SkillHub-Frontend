@@ -312,7 +312,8 @@
     padding: 1.5rem;
     border-radius: 1.5rem;
     position: relative;
-    overflow: hidden;
+    /* visible: иначе overflow:hidden обрезал блок с кнопками при длинном контенте */
+    overflow: visible;
     box-shadow: 0 10px 15px -3px rgba(49, 46, 129, 0.2);
 }
 
@@ -346,6 +347,51 @@
     margin-bottom: 1rem;
     position: relative;
     z-index: 10;
+}
+
+.aiActionBtn {
+    margin-top: 0.25rem;
+    margin-bottom: 1rem;
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.5rem;
+    border: none;
+    font-weight: 700;
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    background-color: #a5b4fc;
+    color: #1e1b4b;
+    position: relative;
+    z-index: 10;
+}
+
+.aiActionBtn:hover:not(:disabled) {
+    background-color: #c7d2fe;
+}
+
+.aiActionBtn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.aiModerationBox {
+    margin-bottom: 1rem;
+    font-size: 0.6875rem;
+    line-height: 1.45;
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.5rem;
+    background-color: rgba(30, 27, 75, 0.65);
+    border: 1px solid rgba(165, 180, 252, 0.35);
+    position: relative;
+    z-index: 10;
+}
+
+.aiModerationBox strong {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: #e0e7ff;
 }
 
 .aiProgress {
@@ -385,4 +431,106 @@
     bottom: -1rem;
     opacity: 0.1;
     font-size: 6rem;
+}
+
+/* После NEEDS_REVISION: явные действия в тёмном AI-блоке */
+.revisionActionPanel {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(165, 180, 252, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    position: relative;
+    z-index: 10;
+}
+
+.revisionActionPanelTitle {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: #e0e7ff;
+    line-height: 1.45;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.revisionPanelBtn {
+    width: 100%;
+    display: block;
+    box-sizing: border-box;
+    text-align: center;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.revisionPanelBtnPrimary {
+    composes: revisionPanelBtn;
+    border: none;
+    background-color: #4f46e5;
+    color: #fff;
+}
+
+.revisionPanelBtnPrimary:disabled,
+.revisionPanelBtnGhost:disabled,
+.revisionPanelBtnDanger:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.revisionPanelBtnGhost {
+    composes: revisionPanelBtn;
+    background: transparent;
+    color: #e0e7ff;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.revisionPanelBtnDanger {
+    composes: revisionPanelBtn;
+    background: transparent;
+    color: #fecaca;
+    border: 1px solid #f87171;
+}
+
+/* Кнопки модалки (светлый фон) */
+.revisionModalBtn {
+    width: 100%;
+    display: block;
+    box-sizing: border-box;
+    text-align: center;
+    padding: 0.65rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.revisionModalBtnPrimary {
+    composes: revisionModalBtn;
+    border: none;
+    background: #4f46e5;
+    color: #fff;
+}
+
+.revisionModalBtnPrimary:disabled,
+.revisionModalBtnOutline:disabled,
+.revisionModalBtnDanger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.revisionModalBtnOutline {
+    composes: revisionModalBtn;
+    background: #fff;
+    color: #1f2937;
+    border: 1px solid #e5e7eb;
+}
+
+.revisionModalBtnDanger {
+    composes: revisionModalBtn;
+    background: #fff;
+    color: #b91c1c;
+    border: 1px solid #f87171;
 }

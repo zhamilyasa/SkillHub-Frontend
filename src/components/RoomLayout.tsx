@@ -45,19 +45,29 @@ const RoomLayout: React.FC = () => {
         fetchRoom();
     }, [roomId]);
 
-    // Manage WebSocket connection for presence
+    // Presence WebSocket: при React Strict Mode первый эффект размонтируется до OPEN —
+    // не вызываем ws.close() в CONNECTING, иначе Chrome пишет «closed before connection established».
     useEffect(() => {
         if (!roomId || !token) return;
 
-        const ws = new WebSocket(`ws://localhost:8081/api/presence/ws?token=${token}`);
+        const wsUrl =
+            import.meta.env.VITE_PRESENCE_WS_URL ||
+            `ws://localhost:8081/api/presence/ws?token=${encodeURIComponent(token)}`;
+        let disposed = false;
+        const ws = new WebSocket(wsUrl);
 
         ws.onopen = () => {
-            console.log('Presence WebSocket connected for room', roomId);
-            // Optional: If backend expects a join message
-            // ws.send(JSON.stringify({ type: 'join_room', roomId: Number(roomId) }));
+            if (disposed) {
+                ws.close(1000, 'stale');
+                return;
+            }
+            if (import.meta.env.DEV) {
+                console.debug('[presence] connected', { roomId });
+            }
         };
 
         ws.onmessage = (event) => {
+            if (disposed) return;
             try {
                 const data = JSON.parse(event.data);
                 if (data && typeof data.onlineCount === 'number') {
@@ -68,17 +78,22 @@ const RoomLayout: React.FC = () => {
             }
         };
 
-        ws.onerror = (error) => {
-            console.error('Presence WebSocket error:', error);
+        ws.onerror = () => {
+            if (!import.meta.env.DEV || disposed) return;
+            console.debug('[presence] socket error (service may be down)', { roomId });
         };
 
         ws.onclose = () => {
-            console.log('Presence WebSocket disconnected for room', roomId);
+            if (import.meta.env.DEV && !disposed) {
+                console.debug('[presence] disconnected', { roomId });
+            }
         };
 
-        // Cleanup: close connection when leaving room component
         return () => {
-            ws.close();
+            disposed = true;
+            if (ws.readyState === WebSocket.OPEN) {
+                ws.close(1000, 'leave');
+            }
         };
     }, [roomId, token]);
 

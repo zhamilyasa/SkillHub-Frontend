@@ -11,7 +11,8 @@ import {
     UserCircle,
     Layers,
     LogOut,
-    Search
+    Search,
+    FileText
 } from 'lucide-react';
 import LanguageSelector from './LanguageSelector';
 
@@ -27,6 +28,7 @@ const Layout: React.FC = () => {
 
     const navItems = [
         { to: user?.selectedDirectionId ? `/${user.selectedDirectionId}/rooms` : '/', icon: <DoorOpen size={20} />, label: t('nav.rooms') },
+        { to: '/articles/all', icon: <FileText size={20} />, label: t('nav.articlesAll') },
         { to: '/saved', icon: <Bookmark size={20} />, label: t('nav.saved') },
         { to: '/wiki', icon: <Book size={20} />, label: t('nav.wiki') },
         { to: '/achievements', icon: <Medal size={20} />, label: t('nav.achievements') },
