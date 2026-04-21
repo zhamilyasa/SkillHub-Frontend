@@ -11,29 +11,40 @@ import {
     MessageSquare,
     Clock,
     HelpCircle,
-    CheckCircle2
+    CheckCircle2,
+    Flag
 } from 'lucide-react';
 import 'highlight.js/styles/atom-one-dark.css';
 
 import { contentService } from '../api/contentService';
 import { userService } from '../api/userService';
+import { roomService } from '../api/roomService';
+import { interactionService } from '../api/interactionService';
 import type { Post, User, Comment } from '../types';
 import Loader from '../components/Loader';
 import Button from '../components/Button';
+import ReportModal from '../components/ReportModal';
 import styles from './PostDetailPage.module.css';
 
 const PostDetailPage: React.FC = () => {
     const { user: currentUser } = useAuth();
-    const { postId } = useParams<{ roomId: string; postId: string }>();
+    const { postId } = useParams<{ roomSlug: string; postId: string }>();
     const navigate = useNavigate();
     const { t } = useTranslation();
 
     const [post, setPost] = useState<Post | null>(null);
+    const [room, setRoom] = useState<any | null>(null);
     const [author, setAuthor] = useState<User | null>(null);
     const [comments, setComments] = useState<Comment[]>([]);
     const [commentAuthors, setCommentAuthors] = useState<Record<number, User>>({});
     const [loading, setLoading] = useState(true);
     const [commentText, setCommentText] = useState('');
+
+    const [likes, setLikes] = useState<number>(0);
+    const [isLiked, setIsLiked] = useState<boolean>(false);
+    const [isBookmarked, setIsBookmarked] = useState<boolean>(false);
+    const [isReported, setIsReported] = useState<boolean>(false);
+    const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
     const fetchData = async () => {
         if (!postId) return;
@@ -42,17 +53,21 @@ const PostDetailPage: React.FC = () => {
             const postData = await contentService.getPost(Number(postId));
             setPost(postData);
 
-            const [userProfile, postComments] = await Promise.all([
+            // Fetch room and author details
+            const [userProfile, postComments, roomData] = await Promise.all([
                 userService.getUserById(postData.userId).catch(() => null),
-                contentService.getCommentsByPost(Number(postId))
+                contentService.getCommentsByPost(Number(postId)),
+                // Use roomId if roomSlug is not available
+                (postData.roomSlug ? roomService.getRoom(postData.roomSlug) : roomService.getRoom(postData.roomId.toString())).catch(() => null)
             ]);
 
             setAuthor(userProfile);
             setComments(postComments);
+            setRoom(roomData);
 
             // Fetch comment authors
-            const commentUserIds = Array.from(new Set(postComments.map(c => c.userId)));
-            const profilePromises = commentUserIds.map(id => userService.getUserById(id).catch(() => null));
+            const commentUserIds = Array.from(new Set(postComments.map((c: Comment) => c.userId)));
+            const profilePromises = commentUserIds.map((id: number) => userService.getUserById(id).catch(() => null));
             const profiles = await Promise.all(profilePromises);
 
             const profileMap: Record<number, User> = {};
@@ -68,11 +83,84 @@ const PostDetailPage: React.FC = () => {
         } finally {
             setLoading(false);
         }
+
+        try {
+            const count = await interactionService.countLikes('post', Number(postId));
+            setLikes(count);
+
+            const bookmarks = await interactionService.getMyBookmarks();
+            const saved = bookmarks.some((b: any) => b.target_type === 'post' && b.target_id === Number(postId));
+            setIsBookmarked(saved);
+
+            const localLiked = currentUser?.id ? localStorage.getItem(`liked_post_${currentUser.id}_${postId}`) === 'true' : false;
+            setIsLiked(localLiked);
+        } catch (e) {
+            console.error('Failed to fetch interaction data', e);
+        }
+    };
+
+    const handleLike = async () => {
+        if (!postId || !post) return;
+        try {
+            if (isLiked) {
+                await interactionService.removeLike('post', Number(postId));
+                setLikes(prev => Math.max(0, prev - 1));
+                if (currentUser?.id) localStorage.removeItem(`liked_post_${currentUser.id}_${postId}`);
+                setIsLiked(false);
+            } else {
+                // Pass authorId and directionId for gamification
+                await interactionService.addLike(
+                    'post', 
+                    Number(postId), 
+                    post.userId, 
+                    room?.directionId
+                );
+                setLikes(prev => prev + 1);
+                if (currentUser?.id) localStorage.setItem(`liked_post_${currentUser.id}_${postId}`, 'true');
+                setIsLiked(true);
+            }
+        } catch (e: any) {
+            if (e.response?.status === 400 && !isLiked) {
+                if (currentUser?.id) localStorage.setItem(`liked_post_${currentUser.id}_${postId}`, 'true');
+                setIsLiked(true);
+            } else if (e.response?.status === 400 && isLiked) {
+                if (currentUser?.id) localStorage.removeItem(`liked_post_${currentUser.id}_${postId}`);
+                setIsLiked(false);
+            } else {
+                toast.error(t('common.error') || 'Ошибка при лайке');
+            }
+        }
+    };
+
+    const handleBookmark = async () => {
+        if (!postId) return;
+        try {
+            if (isBookmarked) {
+                await interactionService.removeBookmark('post', Number(postId));
+                toast.success('Удалено из закладок');
+                setIsBookmarked(false);
+            } else {
+                await interactionService.addBookmark(
+                    'post', 
+                    Number(postId), 
+                    post?.userId, 
+                    room?.directionId
+                );
+                toast.success('Добавлено в закладки');
+                setIsBookmarked(true);
+            }
+        } catch (e: any) {
+            if (e.response?.status === 400 && !isBookmarked) {
+                setIsBookmarked(true);
+            } else {
+                toast.error(t('common.error') || 'Ошибка при сохранении');
+            }
+        }
     };
 
     useEffect(() => {
         fetchData();
-    }, [postId]);
+    }, [postId, currentUser?.id]);
 
     const handleCommentSubmit = async () => {
         if (!commentText.trim() || !post) return;
@@ -106,10 +194,24 @@ const PostDetailPage: React.FC = () => {
 
                     <div className={styles.headerActions}>
                         <button className={styles.actionBtn}><Share2 size={18} /></button>
-                        <button className={styles.actionBtn}><Bookmark size={18} /></button>
-                        <button className={`${styles.actionBtn} ${styles.likeBtn}`}>
-                            <Heart size={18} />
-                            <span>0</span>
+                        {currentUser?.id !== post.userId && (
+                            <button 
+                                className={`${styles.actionBtn} ${isReported ? styles.reported : ''}`} 
+                                onClick={() => {
+                                    if (!isReported) setIsReportModalOpen(true);
+                                }}
+                                title={isReported ? "Жалоба отправлена" : "Пожаловаться"}
+                                disabled={isReported}
+                            >
+                                <Flag size={18} fill={isReported ? "currentColor" : "none"} />
+                            </button>
+                        )}
+                        <button className={styles.actionBtn} onClick={handleBookmark}>
+                            <Bookmark size={18} fill={isBookmarked ? "currentColor" : "none"} />
+                        </button>
+                        <button className={`${styles.actionBtn} ${styles.likeBtn} ${isLiked ? styles.liked : ''}`} onClick={handleLike}>
+                            <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
+                            <span>{likes}</span>
                         </button>
                     </div>
                 </header>
@@ -199,6 +301,15 @@ const PostDetailPage: React.FC = () => {
                     </div>
                 </section>
             </div>
+
+            <ReportModal 
+                isOpen={isReportModalOpen}
+                onClose={() => setIsReportModalOpen(false)}
+                targetType="post"
+                targetId={Number(postId)}
+                targetAuthorId={post.userId}
+                onSuccess={() => setIsReported(true)}
+            />
         </div>
     );
 };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-hot-toast';
 import {
@@ -12,8 +12,13 @@ import {
     FileText,
     ArrowLeft,
     Loader,
+<<<<<<< HEAD
     Pencil,
     Trash2
+=======
+    BookOpen,
+    Flag
+>>>>>>> friend-frontend/main
 } from 'lucide-react';
 // @ts-ignore
 import html2pdf from 'html2pdf.js';
@@ -21,19 +26,34 @@ import 'highlight.js/styles/atom-one-dark.css';
 
 import { contentService } from '../api/contentService';
 import { userService } from '../api/userService';
+<<<<<<< HEAD
 import type { Article, User } from '../types';
 import { useAuth } from '../context/AuthContext';
+=======
+import { roomService } from '../api/roomService';
+import { interactionService } from '../api/interactionService';
+import { useAuth } from '../context/AuthContext';
+import type { Article, User, WikiEntry, Room } from '../types';
+>>>>>>> friend-frontend/main
 import Button from '../components/Button';
+import SectionSelectModal from '../components/wiki/SectionSelectModal';
+import ReportModal from '../components/ReportModal';
 import styles from './ArticleDetailPage.module.css';
 
 const ArticleDetailPage: React.FC = () => {
-    const { roomId, articleId } = useParams<{ roomId: string; articleId: string }>();
+    const { articleId } = useParams<{ articleId: string }>();
+    const context = useOutletContext<{ room: Room } | null>();
+    const roomFromContext = context?.room;
+    
     const navigate = useNavigate();
     const { t } = useTranslation();
     const { user } = useAuth();
     const articleRef = useRef<HTMLDivElement>(null);
 
+    const isModeratorOrAdmin = user?.role === 'MODERATOR' || user?.role === 'ADMIN';
+
     const [article, setArticle] = useState<Article | null>(null);
+    const [room, setRoom] = useState<Room | null>(roomFromContext || null);
     const [author, setAuthor] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
     const [downloading, setDownloading] = useState(false);
@@ -41,15 +61,63 @@ const ArticleDetailPage: React.FC = () => {
     const [headings, setHeadings] = useState<{ id: string; text: string; level: number }[]>([]);
     const [activeId, setActiveId] = useState<string>('');
 
+    const [likes, setLikes] = useState<number>(0);
+    const [isLiked, setIsLiked] = useState<boolean>(false);
+    const [isBookmarked, setIsBookmarked] = useState<boolean>(false);
+    const [isReported, setIsReported] = useState<boolean>(false);
+    const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+
+    const [isInWiki, setIsInWiki] = useState<boolean>(false);
+    const [sections, setSections] = useState<{ id: number; name: string }[]>([]);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+
     const fetchData = async () => {
         if (!articleId || !roomId) return;
         setLoading(true);
         try {
+<<<<<<< HEAD
             const found = await contentService.getArticle(Number(articleId), user?.id);
             if (found.roomId !== Number(roomId)) {
                 toast.error(t('article.notFound') || 'Статья не найдена');
                 navigate(`/rooms/${roomId}/articles`);
                 return;
+=======
+            // First, fetch the article itself
+            const found = await contentService.getArticle(Number(articleId));
+            
+            if (found) {
+                setArticle(found);
+                
+                // Then fetch or set room info
+                let currentRoom: Room | null = roomFromContext || null;
+                if (!currentRoom) {
+                    try {
+                        // Use roomId from article if slug is not available
+                        currentRoom = await roomService.getRoom(found.roomId.toString()).catch(() => null);
+                        if (currentRoom) setRoom(currentRoom);
+                    } catch (e) {
+                        console.error("Could not fetch room metadata", e);
+                    }
+                }
+
+                // Metadata depends on room ID
+                const effectiveRoomId = currentRoom?.id || found.roomId;
+
+                const userProfile = await userService.getUserById(found.userId).catch(() => null);
+                setAuthor(userProfile);
+                
+                // Extra data for wiki/sections
+                checkIfInWiki(found.title, effectiveRoomId);
+                try {
+                    const secs = await contentService.getWikiSectionsByRoom(effectiveRoomId);
+                    setSections(secs);
+                } catch (e) {
+                    console.error('Failed to fetch sections', e);
+                }
+            } else {
+                toast.error('Статья не найдена');
+                navigate(-1);
+>>>>>>> friend-frontend/main
             }
             setArticle(found);
             const userProfile = await userService.getUserById(found.userId).catch(() => null);
@@ -60,6 +128,90 @@ const ArticleDetailPage: React.FC = () => {
             navigate(`/rooms/${roomId}/articles`);
         } finally {
             setLoading(false);
+        }
+
+        try {
+            const count = await interactionService.countLikes('article', Number(articleId));
+            setLikes(count);
+
+            const bookmarks = await interactionService.getMyBookmarks();
+            const saved = bookmarks.some((b: any) => b.target_type === 'article' && b.target_id === Number(articleId));
+            setIsBookmarked(saved);
+
+            const localLiked = user?.id ? localStorage.getItem(`liked_article_${user.id}_${articleId}`) === 'true' : false;
+            setIsLiked(localLiked);
+        } catch (e) {
+            console.error('Failed to fetch interaction data', e);
+        }
+    };
+
+    const checkIfInWiki = async (articleTitle: string, roomId: number) => {
+        try {
+            const wiki = await contentService.getWikiByRoom(roomId).catch(() => []);
+            const alreadyPresent = wiki.some((e: WikiEntry) => e.title === articleTitle);
+            setIsInWiki(alreadyPresent);
+        } catch (error) {
+            console.error('Failed to check wiki status:', error);
+        }
+    };
+
+    const handleLike = async () => {
+        if (!articleId) return;
+        try {
+            if (isLiked) {
+                await interactionService.removeLike('article', Number(articleId));
+                setLikes(prev => Math.max(0, prev - 1));
+                if (user?.id) localStorage.removeItem(`liked_article_${user.id}_${articleId}`);
+                setIsLiked(false);
+            } else {
+                if (!article) return; // Add null check for lint
+                // Pass authorId and directionId for gamification
+                await interactionService.addLike(
+                    'article', 
+                    Number(articleId), 
+                    article.userId, 
+                    room?.directionId
+                );
+                setLikes(prev => prev + 1);
+                if (user?.id) localStorage.setItem(`liked_article_${user.id}_${articleId}`, 'true');
+                setIsLiked(true);
+            }
+        } catch (e: any) {
+            if (e.response?.status === 400 && !isLiked) {
+                if (user?.id) localStorage.setItem(`liked_article_${user.id}_${articleId}`, 'true');
+                setIsLiked(true);
+            } else if (e.response?.status === 400 && isLiked) {
+                if (user?.id) localStorage.removeItem(`liked_article_${user.id}_${articleId}`);
+                setIsLiked(false);
+            } else {
+                toast.error(t('common.error') || 'Ошибка при лайке');
+            }
+        }
+    };
+
+    const handleBookmark = async () => {
+        if (!articleId) return;
+        try {
+            if (isBookmarked) {
+                await interactionService.removeBookmark('article', Number(articleId));
+                toast.success('Удалено из закладок');
+                setIsBookmarked(false);
+            } else {
+                await interactionService.addBookmark(
+                    'article', 
+                    Number(articleId), 
+                    article?.userId, 
+                    room?.directionId
+                );
+                toast.success('Добавлено в закладки');
+                setIsBookmarked(true);
+            }
+        } catch (e: any) {
+            if (e.response?.status === 400 && !isBookmarked) {
+                setIsBookmarked(true);
+            } else {
+                toast.error(t('common.error') || 'Ошибка при работе с закладками');
+            }
         }
     };
 
@@ -162,7 +314,6 @@ const ArticleDetailPage: React.FC = () => {
                 });
 
                 if (visibleHeadings.size > 0) {
-                    // Find the heading that is physically FIRST in the document among visible ones
                     const visibleIds = Array.from(visibleHeadings.keys());
                     const bestId = headings
                         .map(h => h.id)
@@ -188,11 +339,11 @@ const ArticleDetailPage: React.FC = () => {
         setDownloading(true);
         const element = articleRef.current;
         const opt = {
-            margin:       [15, 15] as [number, number],
-            filename:     `${article.title}.pdf`,
-            image:        { type: 'jpeg' as const, quality: 0.98 },
-            html2canvas:  { scale: 2, useCORS: true, logging: false },
-            jsPDF:        { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const }
+            margin: [15, 15] as [number, number],
+            filename: `${article.title}.pdf`,
+            image: { type: 'jpeg' as const, quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, logging: false },
+            jsPDF: { unit: 'mm' as const, format: 'a4' as const, orientation: 'portrait' as const }
         };
 
         html2pdf().set(opt).from(element).save().then(() => {
@@ -202,6 +353,18 @@ const ArticleDetailPage: React.FC = () => {
             setDownloading(false);
             toast.error('Ошибка при генерации PDF');
         });
+    };
+
+    const handleConfirmWiki = async (sectionId?: number) => {
+        if (!articleId) return;
+        try {
+            await contentService.createWikiFromArticle(Number(articleId), sectionId);
+            setIsInWiki(true);
+            setIsModalOpen(false);
+            toast.success('Статья добавлена в базу знаний!');
+        } catch (e: any) {
+            toast.error('Ошибка при добавлении в вики');
+        }
     };
 
     if (loading) {
@@ -232,6 +395,7 @@ const ArticleDetailPage: React.FC = () => {
                     </button>
 
                     <div className={styles.headerActions}>
+<<<<<<< HEAD
                         {user?.id === article.userId && (
                             <>
                                 <button
@@ -272,6 +436,25 @@ const ArticleDetailPage: React.FC = () => {
                         ) : null}
                         <button
                             type="button"
+=======
+                        <button className={styles.actionBtn}><Share2 size={18} /></button>
+                        {user?.id !== article.userId && (
+                            <button 
+                                className={`${styles.actionBtn} ${isReported ? styles.reportedItem : ''}`} 
+                                onClick={() => {
+                                    if (!isReported) setIsReportModalOpen(true);
+                                }}
+                                title={isReported ? "Жалоба отправлена" : "Пожаловаться"}
+                                disabled={isReported}
+                            >
+                                <Flag size={18} fill={isReported ? "currentColor" : "none"} />
+                            </button>
+                        )}
+                        <button className={styles.actionBtn} onClick={handleBookmark}>
+                            <Bookmark size={18} fill={isBookmarked ? "currentColor" : "none"} />
+                        </button>
+                        <button
+>>>>>>> friend-frontend/main
                             className={styles.actionBtn}
                             onClick={handleDownloadPDF}
                             disabled={downloading}
@@ -279,6 +462,7 @@ const ArticleDetailPage: React.FC = () => {
                         >
                             {downloading ? <Loader size={18} className={styles.spinning} /> : <FileText size={18} />}
                         </button>
+<<<<<<< HEAD
                         {isPublished ? (
                             <button
                                 type="button"
@@ -299,6 +483,22 @@ const ArticleDetailPage: React.FC = () => {
                                 <span>{article.likesCount ?? 0}</span>
                             </button>
                         ) : null}
+=======
+                        {isModeratorOrAdmin && (
+                            <button
+                                className={`${styles.actionBtn} ${isInWiki ? styles.activeActionBtn : ''}`}
+                                title="Добавить в Базу знаний"
+                                onClick={() => !isInWiki && setIsModalOpen(true)}
+                                disabled={isInWiki}
+                            >
+                                <BookOpen size={18} fill={isInWiki ? "currentColor" : "none"} />
+                            </button>
+                        )}
+                        <button className={`${styles.actionBtn} ${styles.likeBtn} ${isLiked ? styles.liked : ''}`} onClick={handleLike}>
+                            <Heart size={18} fill={isLiked ? "currentColor" : "none"} />
+                            <span>{likes}</span>
+                        </button>
+>>>>>>> friend-frontend/main
                     </div>
                 </header>
 
@@ -306,9 +506,9 @@ const ArticleDetailPage: React.FC = () => {
                     <div className={styles.articleMeta}>
                         <div className={`
                             ${styles.difficultyBadge} 
-                            ${article.difficultyLevel === 'ADVANCED' ? styles.badgeSenior : 
-                              article.difficultyLevel === 'INTERMEDIATE' ? styles.badgeMiddle : 
-                              styles.badgeJunior}
+                            ${article.difficultyLevel === 'ADVANCED' ? styles.badgeSenior :
+                                article.difficultyLevel === 'INTERMEDIATE' ? styles.badgeMiddle :
+                                    styles.badgeJunior}
                         `}>
                             {t(`difficulty.${(article.difficultyLevel || 'BEGINNER').toLowerCase()}`)}
                         </div>
@@ -321,7 +521,7 @@ const ArticleDetailPage: React.FC = () => {
                             {(() => {
                                 const text = article.content.replace(/<[^>]*>?/gm, '');
                                 const words = text.trim().split(/\s+/).length;
-                                const wpm = 225; // Adjusted for technical content
+                                const wpm = 225;
                                 return Math.max(1, Math.ceil(words / wpm));
                             })()} {t('common.minRead') || 'мин чтения'}
                         </div>
@@ -432,8 +632,6 @@ const ArticleDetailPage: React.FC = () => {
                 <div className={styles.container}>
                     <div className={styles.commentsHeader}>
                         <h2>{t('article.comments') || 'Комментарии'} (0)</h2>
-                        <div className={styles.commentsFilters}>
-                        </div>
                     </div>
 
                     <div className={styles.commentInputWrapper}>
@@ -444,6 +642,22 @@ const ArticleDetailPage: React.FC = () => {
                     </div>
                 </div>
             </section>
+
+            <SectionSelectModal 
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                onConfirm={handleConfirmWiki}
+                sections={sections}
+            />
+
+            <ReportModal 
+                isOpen={isReportModalOpen}
+                onClose={() => setIsReportModalOpen(false)}
+                targetType="article"
+                targetId={Number(articleId)}
+                targetAuthorId={article.userId}
+                onSuccess={() => setIsReported(true)}
+            />
         </div>
     );
 };

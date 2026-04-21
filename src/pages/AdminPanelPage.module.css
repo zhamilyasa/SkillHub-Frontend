@@ -1,0 +1,372 @@
+.container {
+    max-width: 1200px;
+    margin: 40px auto;
+    padding: 20px;
+    background: #0f172a;
+    border-radius: 16px;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    color: #e2e8f0;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.headerIcon {
+    background: #1e3a8a;
+    color: #3b82f6;
+    padding: 12px;
+    border-radius: 12px;
+}
+
+.title {
+    font-size: 1.875rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 0;
+}
+
+.subtitle {
+    font-size: 0.875rem;
+    color: #94a3b8;
+    margin: 4px 0 0 0;
+}
+
+.dashboardGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.statCard {
+    background: #1e293b;
+    padding: 24px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    border: 1px solid #334155;
+}
+
+.statIcon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+}
+
+.iconBlue {
+    background: rgba(59, 130, 246, 0.1);
+    color: #3b82f6;
+}
+
+.iconRed {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+}
+
+.iconPurple {
+    background: rgba(168, 85, 247, 0.1);
+    color: #a855f7;
+}
+
+.statValue {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 0;
+}
+
+.statLabel {
+    font-size: 0.875rem;
+    color: #94a3b8;
+    margin: 0;
+}
+
+.managementSection {
+    background: #1e293b;
+    border-radius: 12px;
+    border: 1px solid #334155;
+    padding: 24px;
+}
+
+.tableToolbar {
+    margin-bottom: 24px;
+}
+
+.searchWrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 0 16px;
+    max-width: 400px;
+}
+
+.searchWrapper svg {
+    color: #94a3b8;
+}
+
+.searchWrapper input {
+    background: transparent;
+    border: none;
+    color: #f1f5f9;
+    padding: 12px;
+    width: 100%;
+}
+
+.searchWrapper input:focus {
+    outline: none;
+}
+
+.usersTable {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.usersTable th {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 2px solid #334155;
+    color: #94a3b8;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.usersTable td {
+    padding: 16px;
+    border-bottom: 1px solid #334155;
+    vertical-align: middle;
+}
+
+.userCell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #334155;
+}
+
+.userName {
+    display: block;
+    font-weight: 600;
+    color: #f1f5f9;
+}
+
+.userEmail {
+    display: block;
+    font-size: 0.8125rem;
+    color: #94a3b8;
+}
+
+.roleBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.roleAdmin {
+    background: rgba(239, 68, 68, 0.1);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.roleModerator {
+    background: rgba(16, 185, 129, 0.1);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.roleSelect {
+    background: #0f172a;
+    color: #f1f5f9;
+    border: 1px solid #334155;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.actionsCell {
+    text-align: right;
+}
+
+.blockActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: flex-end;
+}
+
+.blockPresets {
+    display: flex;
+    gap: 4px;
+}
+
+.blockPresets button {
+    background: #334155;
+    border: none;
+    color: #e2e8f0;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.blockPresets button:hover {
+    background: #ef4444;
+}
+
+.actionBtn {
+    background: #3b82f6;
+    color: white;
+    border: none;
+    padding: 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.actionBtn:hover {
+    background: #2563eb;
+}
+
+.loadingContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 400px;
+    gap: 16px;
+    color: #94a3b8;
+}
+
+.spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    background: #0f172a;
+    padding: 4px;
+    border-radius: 10px;
+    width: fit-content;
+}
+
+.tabBtn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.tabBtn:hover {
+    color: #f1f5f9;
+}
+
+.activeTab {
+    background: #3b82f6;
+    color: white;
+    box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.2);
+}
+
+.activeTab:hover {
+    color: white;
+}
+
+.reportRow:hover {
+    background: rgba(59, 130, 246, 0.05);
+}
+
+.reasonCol {
+    max-width: 300px;
+    color: #cbd5e1;
+    font-size: 0.875rem;
+}
+
+.targetBadge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    background: #334155;
+    color: #94a3b8;
+    text-transform: uppercase;
+}
+
+.rejectBtn {
+    background: #334155;
+    color: #e2e8f0;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    margin-right: 8px;
+}
+
+.rejectBtn:hover {
+    background: #475569;
+}
+
+.resolveBtn {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.resolveBtn:hover {
+    background: #dc2626;
+}
+
+.emptyState {
+    padding: 60px;
+    text-align: center;
+    color: #94a3b8;
+}
+
+.emptyState svg {
+    margin-bottom: 16px;
+    opacity: 0.5;
+}

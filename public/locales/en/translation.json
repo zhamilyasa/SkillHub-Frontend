@@ -30,7 +30,11 @@
         "wiki": "Wiki",
         "achievements": "Achievements",
         "rooms": "Rooms",
+<<<<<<< HEAD
         "articlesAll": "All articles"
+=======
+        "messages": "Messages"
+>>>>>>> friend-frontend/main
     },
     "dashboard": {
         "welcomeBadge": "Welcome to the ecosystem",
@@ -82,6 +86,7 @@
         "edit": "Edit",
         "currentDirection": "CURRENT DIRECTION",
         "aiExpertise": "AI EXPERT ANALYSIS",
+        "uploadAvatar": "Upload Avatar",
         "tabs": {
             "publications": "Publications",
             "achievements": "Achievements",
@@ -183,7 +188,15 @@
         "post": "Post",
         "writeHere": "Write here...",
         "whatsOnMind": "What's on your mind?",
-        "filterByTag": "Filter by tag"
+        "filterByTag": "Filter by tag",
+        "professionalArticles": "Professional Articles",
+        "articlesSubtitle": "Deep dives and tutorials from room members",
+        "writeArticle": "Write Article"
+    },
+    "notifications": {
+        "liked": "Your content was liked",
+        "commented": "New comment in discussion",
+        "approved": "Your post was approved by moderator"
     },
     "tags": {
         "title": "Tags",

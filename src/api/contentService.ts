@@ -190,6 +190,10 @@ export const contentService = {
         const response = await apiClient.get<Comment[]>(`/comments/post/${postId}`);
         return response.data;
     },
+    getCommentsByUser: async (userId: number): Promise<Comment[]> => {
+        const response = await apiClient.get<Comment[]>(`/comments/user/${userId}`);
+        return response.data;
+    },
     createComment: async (comment: Partial<Comment>): Promise<Comment> => {
         const response = await apiClient.post<Comment>('/comments', comment);
         return response.data;
@@ -207,8 +211,17 @@ export const contentService = {
         const response = await apiClient.get<WikiEntry[]>(`/wiki/room/${roomId}`);
         return response.data;
     },
-    createWikiFromArticle: async (articleId: number): Promise<WikiEntry> => {
-        const response = await apiClient.post<WikiEntry>(`/wiki/from-article/${articleId}`);
+    getWikiSectionsByRoom: async (roomId: number): Promise<{ id: number; roomId: number; name: string }[]> => {
+        const response = await apiClient.get(`/wiki/room/${roomId}/sections`);
+        return response.data;
+    },
+    createWikiSection: async (roomId: number, name: string): Promise<{ id: number; roomId: number; name: string }> => {
+        const response = await apiClient.post(`/wiki/sections?roomId=${roomId}&name=${encodeURIComponent(name)}`);
+        return response.data;
+    },
+    createWikiFromArticle: async (articleId: number, sectionId?: number): Promise<WikiEntry> => {
+        const params = sectionId ? `?sectionId=${sectionId}` : '';
+        const response = await apiClient.post<WikiEntry>(`/wiki/from-article/${articleId}${params}`);
         return response.data;
     },
 };

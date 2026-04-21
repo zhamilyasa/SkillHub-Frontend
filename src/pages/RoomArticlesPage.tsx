@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+<<<<<<< HEAD
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+=======
+import { useNavigate, useOutletContext } from 'react-router-dom';
+>>>>>>> friend-frontend/main
 import {
     Bookmark,
     Heart,
@@ -17,29 +21,38 @@ import { toast } from 'react-hot-toast';
 
 import { createExcerpt } from '../utils/textUtils';
 import { contentService } from '../api/contentService';
+import { interactionService } from '../api/interactionService';
 import { userService } from '../api/userService';
-import type { Article, User } from '../types';
+import type { Article, User, Room } from '../types';
 import Loader from '../components/Loader';
 import { useAuth } from '../context/AuthContext';
 import styles from './RoomArticlesPage.module.css';
 
 const RoomArticlesPage: React.FC = () => {
-    const { roomId } = useParams<{ roomId: string }>();
+    const { room } = useOutletContext<{ room: Room }>();
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const { t } = useTranslation();
     const { isMember, user } = useAuth();
+<<<<<<< HEAD
     const [publishedArticles, setPublishedArticles] = useState<Article[]>([]);
     const [draftArticles, setDraftArticles] = useState<Article[]>([]);
+=======
+    const [articles, setArticles] = useState<Article[]>([]);
+>>>>>>> friend-frontend/main
     const [authorProfiles, setAuthorProfiles] = useState<Record<number, User>>({});
     const [loading, setLoading] = useState(true);
     const [filter, setFilter] = useState<'all' | 'new' | 'popular' | 'drafts'>('all');
     const [difficulty, setDifficulty] = useState<string>('Любая');
+    const [likesData, setLikesData] = useState<Record<number, number>>({});
+    const [likedArticles, setLikedArticles] = useState<Record<number, boolean>>({});
+    const [bookmarkedArticles, setBookmarkedArticles] = useState<Record<number, boolean>>({});
 
     const fetchArticles = async () => {
-        if (!roomId) return;
+        if (!room) return;
         setLoading(true);
         try {
+<<<<<<< HEAD
             const viewerId = user?.id;
             const [published, drafts] = await Promise.all([
                 contentService.getArticlesByRoom(Number(roomId), viewerId),
@@ -47,6 +60,50 @@ const RoomArticlesPage: React.FC = () => {
             ]);
             setPublishedArticles(published);
             setDraftArticles(drafts);
+=======
+            const data = await contentService.getArticlesByRoom(room.id);
+            
+            // Add likes count to each article
+            const articlesWithLikes = await Promise.all(data.map(async (art) => {
+                try {
+                    const likes = await interactionService.countLikes('article', art.id);
+                    return { ...art, likesCount: likes };
+                } catch {
+                    return { ...art, likesCount: 0 };
+                }
+            }));
+            
+            setArticles(articlesWithLikes as Article[]);
+
+            // Initialize local likes and bookmarks data
+            const likesMap: Record<number, number> = {};
+            const likedMap: Record<number, boolean> = {};
+            const bookmarkMap: Record<number, boolean> = {};
+
+            // Fetch user bookmarks to highlight indicators
+            try {
+                if (user?.id) {
+                    const bookmarks = await interactionService.getMyBookmarks();
+                    bookmarks.forEach((b: any) => {
+                        if (b.target_type === 'article') {
+                            bookmarkMap[b.target_id] = true;
+                        }
+                    });
+                }
+            } catch (e) {
+                console.error("Failed to fetch bookmarks for indicators", e);
+            }
+
+            articlesWithLikes.forEach(art => {
+                likesMap[art.id] = (art as any).likesCount || 0;
+                if (user?.id) {
+                    likedMap[art.id] = localStorage.getItem(`liked_article_${user.id}_${art.id}`) === 'true';
+                }
+            });
+            setLikesData(likesMap);
+            setLikedArticles(likedMap);
+            setBookmarkedArticles(bookmarkMap);
+>>>>>>> friend-frontend/main
 
             const merged = [...published, ...drafts];
             const authorIds = Array.from(new Set(merged.map(a => a.userId)));
@@ -70,6 +127,7 @@ const RoomArticlesPage: React.FC = () => {
 
     useEffect(() => {
         fetchArticles();
+<<<<<<< HEAD
         // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch when viewer changes for liked/saved flags
     }, [roomId, user?.id]);
 
@@ -156,6 +214,9 @@ const RoomArticlesPage: React.FC = () => {
             toast.error(t('common.error'));
         }
     };
+=======
+    }, [room?.id]);
+>>>>>>> friend-frontend/main
 
     const getDifficultyClass = (diff: string) => {
         switch (diff?.toUpperCase()) {
@@ -208,11 +269,12 @@ const RoomArticlesPage: React.FC = () => {
             <header className={`${styles.pageHeader} pageHeader`}>
                 <div className={styles.headerContent}>
                     <div className={styles.titleArea}>
-                        <h1>Профессиональные статьи</h1>
+                        <h1>{t('rooms.professionalArticles') || 'Профессиональные статьи'}</h1>
                         <p className={styles.pageSubtitle}>
-                            Глубокие разборы и туториалы от участников комнаты
+                            {t('rooms.articlesSubtitle') || 'Глубокие разборы и туториалы от участников комнаты'}
                         </p>
                     </div>
+<<<<<<< HEAD
                     <button
                         type="button"
                         className={styles.primaryBtn}
@@ -232,6 +294,23 @@ const RoomArticlesPage: React.FC = () => {
                         />
                         <span>{t('article.writeNew')}</span>
                     </button>
+=======
+                    {!(user?.role === 'ADMIN' || user?.role === 'MODERATOR') && (
+                        <button
+                            className={styles.primaryBtn}
+                            onClick={() => {
+                                if (!isMember(room.id)) {
+                                    toast.error(t('rooms.joinRequiredToArticle') || 'Вступите в комнату, чтобы написать статью');
+                                    return;
+                                }
+                                navigate(`/rooms/${room.slug}/articles/create`);
+                            }}
+                        >
+                            <Plus size={20} style={{ marginRight: '0.5rem' }} />
+                            {t('rooms.writeArticle') || 'Написать статью'}
+                        </button>
+                    )}
+>>>>>>> friend-frontend/main
                 </div>
             </header>
 
@@ -332,13 +411,14 @@ const RoomArticlesPage: React.FC = () => {
                                 </div>
                                 <h3
                                     className={styles.articleTitle}
-                                    onClick={() => navigate(`/rooms/${roomId}/articles/${article.id}`)}
+                                    onClick={() => navigate(`/rooms/${room.slug}/articles/${article.id}`)}
                                 >
                                     {article.title}
                                 </h3>
                                 <p className={styles.articlePreview}>{createExcerpt(article.content, 120)}</p>
                                 <div className={styles.cardFooter}>
                                     <div className={styles.actionsGroup}>
+<<<<<<< HEAD
                                         {user?.id === article.userId && (
                                             <>
                                                 <button
@@ -396,6 +476,18 @@ const RoomArticlesPage: React.FC = () => {
                                                 </button>
                                             </>
                                         ) : null}
+=======
+                                        <div className={`${styles.actionIndicator} ${styles.bookmarkIndicator} ${bookmarkedArticles[article.id] ? styles.activeBookmark : ''}`}>
+                                            <Bookmark size={16} fill={bookmarkedArticles[article.id] ? "currentColor" : "none"} />
+                                        </div>
+                                        <div className={`${styles.actionIndicator} ${styles.likeIndicator} ${likedArticles[article.id] ? styles.liked : ''}`}>
+                                            <Heart 
+                                                size={16} 
+                                                fill={likedArticles[article.id] ? "currentColor" : "none"} 
+                                            />
+                                            <span className={styles.statValue}>{likesData[article.id] || 0}</span>
+                                        </div>
+>>>>>>> friend-frontend/main
                                     </div>
                                     <div className={styles.tagsGroup}>
                                         {article.tags?.slice(0, 3).map(tag => (

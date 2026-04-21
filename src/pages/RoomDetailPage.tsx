@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-hot-toast';
 import {
@@ -12,14 +12,15 @@ import {
 import { createExcerpt } from '../utils/textUtils';
 import { contentService } from '../api/contentService';
 import { userService } from '../api/userService';
+import { interactionService } from '../api/interactionService';
 import { useAuth } from '../context/AuthContext';
-import type { User, Post } from '../types';
+import type { User, Post, Room } from '../types';
 import Loader from '../components/Loader';
 import CreateContentModal from '../components/CreateContentModal';
 import styles from './RoomDetailPage.module.css';
 
 const RoomDetailPage: React.FC = () => {
-    const { roomId } = useParams<{ roomId: string }>();
+    const { room } = useOutletContext<{ room: Room }>();
     const navigate = useNavigate();
     const { t } = useTranslation();
     const { isMember, user } = useAuth();
@@ -27,6 +28,8 @@ const RoomDetailPage: React.FC = () => {
 
     const [posts, setPosts] = useState<Post[]>([]);
     const [authorProfiles, setAuthorProfiles] = useState<Record<number, User>>({});
+    const [likesData, setLikesData] = useState<Record<number, number>>({});
+    const [answersData, setAnswersData] = useState<Record<number, number>>({});
     const [loading, setLoading] = useState(true);
     const [activeSubTab, setActiveSubTab] = useState<'all' | 'trends'>('all');
     const [activeCategory, setActiveCategory] = useState<'all' | 'posts' | 'questions'>('all');
@@ -34,14 +37,40 @@ const RoomDetailPage: React.FC = () => {
     const [postModalType, setPostModalType] = useState<'POST' | 'QUESTION'>('POST');
 
     const fetchData = async () => {
-        if (!roomId) return;
+        if (!room) return;
         setLoading(true);
         try {
             const [postData] = await Promise.all([
-                contentService.getPostsByRoom(Number(roomId))
+                contentService.getPostsByRoom(room.id)
             ]);
 
             setPosts(postData);
+
+            try {
+                const likeCounts = await Promise.all(
+                    postData.map(p => interactionService.countLikes('post', p.id).catch(() => 0))
+                );
+                const likesMap: Record<number, number> = {};
+                postData.forEach((p, idx) => {
+                    likesMap[p.id] = likeCounts[idx];
+                });
+                setLikesData(likesMap);
+            } catch (e) {
+                console.error("Failed to fetch likes", e);
+            }
+
+            try {
+                const answersCounts = await Promise.all(
+                    postData.map(p => contentService.getCommentsByPost(p.id).then(res => res.length).catch(() => 0))
+                );
+                const answersMap: Record<number, number> = {};
+                postData.forEach((p, idx) => {
+                    answersMap[p.id] = answersCounts[idx];
+                });
+                setAnswersData(answersMap);
+            } catch (e) {
+                console.error("Failed to fetch answers counts", e);
+            }
 
             const authorIds = Array.from(new Set([
                 ...postData.map(p => p.userId)
@@ -66,7 +95,7 @@ const RoomDetailPage: React.FC = () => {
 
     useEffect(() => {
         fetchData();
-    }, [roomId]);
+    }, [room?.id]);
 
     const feedItems = [
         ...posts.map(p => ({ ...p, feedType: 'post' as const }))
@@ -81,72 +110,74 @@ const RoomDetailPage: React.FC = () => {
     return (
         <div className={styles.contentContainer}>
             <div className={styles.leftColumn}>
-                <div className={styles.creationBox}>
-                    <div className={styles.creationHeader}>
-                        <img
-                            src={user?.avatar || `https://ui-avatars.com/api/?name=${user?.firstname || 'User'}&background=random`}
-                            className={styles.userAvatarMain}
-                            alt="avatar"
-                        />
-                        <div className={styles.creationGreeting}>
-                            <h3>{t('rooms.createSomething') || `Что создадим, ${user?.firstname}?`}</h3>
-                            <p>{t('rooms.shareExpertise') || 'Поделитесь своим опытом или задайте вопрос сообществу'}</p>
-                        </div>
-                    </div>
-
-                    <div className={styles.creationGrid}>
-                        <div
-                            className={styles.creationCard}
-                            onClick={() => {
-                                if (!isMember(Number(roomId))) {
-                                    toast.error(t('rooms.joinRequiredToPost'));
-                                    return;
-                                }
-                                setPostModalType('POST');
-                                setIsPostModalOpen(true);
-                            }}
-                        >
-                            <div className={`${styles.cardIcon} ${styles.iconPost}`}>
-                                <Pencil size={24} />
+                {!(user?.role === 'ADMIN' || user?.role === 'MODERATOR') && (
+                    <div className={styles.creationBox}>
+                        <div className={styles.creationHeader}>
+                            <img
+                                src={user?.avatar || `https://ui-avatars.com/api/?name=${user?.firstname || 'User'}&background=random`}
+                                className={styles.userAvatarMain}
+                                alt="avatar"
+                            />
+                            <div className={styles.creationGreeting}>
+                                <h3>{t('rooms.createSomething') || `Что создадим, ${user?.firstname}?`}</h3>
+                                <p>{t('rooms.shareExpertise') || 'Поделитесь своим опытом или задайте вопрос сообществу'}</p>
                             </div>
-                            <span className={styles.cardTitle}>{t('rooms.post') || 'Пост'}</span>
-                            <span className={styles.cardDesc}>{t('rooms.postDesc') || 'Короткая мысль или новость'}</span>
                         </div>
 
-                        <div
-                            className={styles.creationCard}
-                            onClick={() => {
-                                if (!isMember(Number(roomId))) {
-                                    toast.error(t('rooms.joinRequiredToPost'));
-                                    return;
-                                }
-                                setPostModalType('QUESTION');
-                                setIsPostModalOpen(true);
-                            }}
-                        >
-                            <div className={`${styles.cardIcon} ${styles.iconQuestion}`}>
-                                <HelpCircle size={24} />
+                        <div className={styles.creationGrid}>
+                            <div
+                                className={styles.creationCard}
+                                onClick={() => {
+                                    if (!isMember(room.id)) {
+                                        toast.error(t('rooms.joinRequiredToPost'));
+                                        return;
+                                    }
+                                    setPostModalType('POST');
+                                    setIsPostModalOpen(true);
+                                }}
+                            >
+                                <div className={`${styles.cardIcon} ${styles.iconPost}`}>
+                                    <Pencil size={24} />
+                                </div>
+                                <span className={styles.cardTitle}>{t('rooms.post') || 'Пост'}</span>
+                                <span className={styles.cardDesc}>{t('rooms.postDesc') || 'Короткая мысль или новость'}</span>
                             </div>
-                            <span className={styles.cardTitle}>{t('rooms.question') || 'Вопрос'}</span>
-                            <span className={styles.cardDesc}>{t('rooms.questionDesc') || 'Помощь экспертов'}</span>
+
+                            <div
+                                className={styles.creationCard}
+                                onClick={() => {
+                                    if (!isMember(room.id)) {
+                                        toast.error(t('rooms.joinRequiredToPost'));
+                                        return;
+                                    }
+                                    setPostModalType('QUESTION');
+                                    setIsPostModalOpen(true);
+                                }}
+                            >
+                                <div className={`${styles.cardIcon} ${styles.iconQuestion}`}>
+                                    <HelpCircle size={24} />
+                                </div>
+                                <span className={styles.cardTitle}>{t('rooms.question') || 'Вопрос'}</span>
+                                <span className={styles.cardDesc}>{t('rooms.questionDesc') || 'Помощь экспертов'}</span>
+                            </div>
+                        </div>
+
+                        <div className={styles.creationFooter}>
+                            <button
+                                className={styles.editorLinkPremium}
+                                onClick={() => {
+                                    if (!isMember(room.id)) {
+                                        toast.error(t('rooms.joinRequiredToArticle'));
+                                        return;
+                                    }
+                                    navigate(`/rooms/${room.slug}/articles/create`);
+                                }}
+                            >
+                                <span className={styles.editorLinkText}>{t('rooms.writeArticlePrompt') || 'Статью лучше писать в редакторе →'}</span>
+                            </button>
                         </div>
                     </div>
-
-                    <div className={styles.creationFooter}>
-                        <button
-                            className={styles.editorLinkPremium}
-                            onClick={() => {
-                                if (!isMember(Number(roomId))) {
-                                    toast.error(t('rooms.joinRequiredToArticle'));
-                                    return;
-                                }
-                                navigate(`/rooms/${roomId}/articles/create`);
-                            }}
-                        >
-                            <span className={styles.editorLinkText}>{t('rooms.writeArticlePrompt') || 'Статью лучше писать в редакторе →'}</span>
-                        </button>
-                    </div>
-                </div>
+                )}
 
                 <div className={styles.filtersRow}>
                     <div className={styles.tabs}>
@@ -214,7 +245,7 @@ const RoomDetailPage: React.FC = () => {
                             <h3
                                 className={styles.postTitle}
                                 onClick={() => {
-                                    navigate(`/rooms/${roomId}/posts/${item.id}`);
+                                    navigate(`/rooms/${room.slug}/posts/${item.id}`);
                                 }}
                                 style={{ cursor: 'pointer' }}
                             >
@@ -226,11 +257,14 @@ const RoomDetailPage: React.FC = () => {
                                 <div className={styles.statsLeft}>
                                     <div className={styles.statItem}>
                                         <MessageSquare size={14} />
-                                        <span>12 ответов</span>
+                                        <span>{answersData[item.id] || 0} ответов</span>
                                     </div>
-                                    <div className={`${styles.statItem} ${styles.liked}`}>
-                                        <Heart size={14} />
-                                        <span>128</span>
+                                    <div className={`${styles.statItem} ${user?.id && localStorage.getItem(`liked_post_${user.id}_${item.id}`) === 'true' ? styles.liked : ''}`}>
+                                        <Heart 
+                                            size={14} 
+                                            fill={user?.id && localStorage.getItem(`liked_post_${user.id}_${item.id}`) === 'true' ? "currentColor" : "none"} 
+                                        />
+                                        <span>{likesData[item.id] || 0}</span>
                                     </div>
                                 </div>
                             </div>
@@ -271,7 +305,7 @@ const RoomDetailPage: React.FC = () => {
             <CreateContentModal
                 isOpen={isPostModalOpen}
                 onClose={() => setIsPostModalOpen(false)}
-                roomId={Number(roomId)}
+                roomId={room.id}
                 initialType={postModalType}
                 onSuccess={fetchData}
             />

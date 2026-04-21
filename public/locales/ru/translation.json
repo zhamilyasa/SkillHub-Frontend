@@ -32,7 +32,11 @@
         "wiki": "База знаний (Wiki)",
         "achievements": "Достижения",
         "rooms": "Комнаты",
+<<<<<<< HEAD
         "articlesAll": "Все статьи"
+=======
+        "messages": "Сообщения"
+>>>>>>> friend-frontend/main
     },
     "dashboard": {
         "welcomeBadge": "Добро пожаловать в экосистему",
@@ -89,6 +93,7 @@
         "githubUrl": "GitHub Профиль",
         "githubPlaceholder": "github.com/ваш_логин",
         "changeAvatar": "Изменить аватар",
+        "uploadAvatar": "Загрузить аватар",
         "tabs": {
             "publications": "Публикации",
             "achievements": "Достижения",
@@ -203,7 +208,15 @@
         "post": "Пост",
         "writeHere": "Напишите здесь...",
         "whatsOnMind": "Что нового?",
-        "filterByTag": "Фильтр по тегу"
+        "filterByTag": "Фильтр по тегу",
+        "professionalArticles": "Профессиональные статьи",
+        "articlesSubtitle": "Глубокие разборы и туториалы от участников комнаты",
+        "writeArticle": "Написать статью"
+    },
+    "notifications": {
+        "liked": "Ваш материал оценили",
+        "commented": "Новый ответ в обсуждении",
+        "approved": "Ваш пост одобрен модератором"
     },
     "tags": {
         "title": "Теги",

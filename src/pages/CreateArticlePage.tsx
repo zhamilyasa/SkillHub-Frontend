@@ -1,5 +1,10 @@
+<<<<<<< HEAD
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useBlocker } from 'react-router-dom';
+=======
+import React, { useState } from 'react';
+import { useNavigate, useOutletContext } from 'react-router-dom';
+>>>>>>> friend-frontend/main
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-hot-toast';
 import { X, Brain, Bot } from 'lucide-react';
@@ -8,6 +13,7 @@ import Modal from '../components/Modal';
 
 import { contentService } from '../api/contentService';
 import { useAuth } from '../context/AuthContext';
+<<<<<<< HEAD
 import type { Article, AiModerationVerdict } from '../types';
 import { isArticleFormDirty, isRevisionLeaveGuard } from '../utils/articleRevisionGuard';
 import { logArticleEditorState } from '../utils/articleEditorDebug';
@@ -16,6 +22,13 @@ import styles from './CreatePostPage.module.css';
 
 const CreateArticlePage: React.FC = () => {
     const { roomId, articleId } = useParams<{ roomId: string; articleId?: string }>();
+=======
+import type { Room } from '../types';
+import styles from './CreatePostPage.module.css';
+
+const CreateArticlePage: React.FC = () => {
+    const { room } = useOutletContext<{ room: Room }>();
+>>>>>>> friend-frontend/main
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { user } = useAuth();
@@ -115,9 +128,15 @@ const CreateArticlePage: React.FC = () => {
         setTags(tags.filter(t => t !== tagToRemove));
     };
 
+<<<<<<< HEAD
     useEffect(() => {
         if (!isEditMode || !articleId || !roomId) {
             setBootLoading(false);
+=======
+    const handlePublish = async () => {
+        if (!title.trim() || !content.trim() || !room) {
+            toast.error(t('common.error') || 'Заполните заголовок и содержание');
+>>>>>>> friend-frontend/main
             return;
         }
         let cancelled = false;
@@ -194,6 +213,7 @@ const CreateArticlePage: React.FC = () => {
 
         setSubmitting(true);
         try {
+<<<<<<< HEAD
             const saved = await persistArticle();
             if (saved.id == null) {
                 toast.error(t('common.error') || 'Ошибка при публикации статьи');
@@ -201,8 +221,18 @@ const CreateArticlePage: React.FC = () => {
             }
             const updated = await contentService.syncPublicationStatus(saved, 'PUBLISHED');
             setLastSaved(updated);
+=======
+            await contentService.createArticle({
+                title,
+                content,
+                roomId: room.id,
+                userId: user?.id,
+                difficultyLevel: difficulty,
+                tags: tags
+            });
+>>>>>>> friend-frontend/main
             toast.success(t('article.published') || 'Статья успешно опубликована!');
-            navigate(`/rooms/${roomId}/articles`);
+            navigate(`/rooms/${room.slug}/articles`);
         } catch (error) {
             console.error('Failed to publish article', error);
             toast.error(t('common.error') || 'Ошибка при публикации статьи');

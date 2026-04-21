@@ -19,7 +19,7 @@ import { useAuth } from '../context/AuthContext';
 import { toast } from 'react-hot-toast';
 
 const RoomLayout: React.FC = () => {
-    const { roomId } = useParams<{ roomId: string }>();
+    const { roomSlug } = useParams<{ roomSlug: string }>();
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [room, setRoom] = useState<Room | null>(null);
@@ -27,13 +27,13 @@ const RoomLayout: React.FC = () => {
     const [onlineCount, setOnlineCount] = useState<number>(0);
     const [joining, setJoining] = useState(false);
     const [leaving, setLeaving] = useState(false);
-    const { isMember, joinRoom, leaveRoom, token } = useAuth();
+    const { isMember, joinRoom, leaveRoom, token, user } = useAuth();
 
     useEffect(() => {
         const fetchRoom = async () => {
-            if (!roomId) return;
+            if (!roomSlug) return;
             try {
-                const data = await roomService.getRoom(Number(roomId));
+                const data = await roomService.getRoom(roomSlug);
                 setRoom(data);
                 setOnlineCount(data.onlineCount || 0);
             } catch (error) {
@@ -43,12 +43,12 @@ const RoomLayout: React.FC = () => {
             }
         };
         fetchRoom();
-    }, [roomId]);
+    }, [roomSlug]);
 
     // Presence WebSocket: при React Strict Mode первый эффект размонтируется до OPEN —
     // не вызываем ws.close() в CONNECTING, иначе Chrome пишет «closed before connection established».
     useEffect(() => {
-        if (!roomId || !token) return;
+        if (!roomSlug || !token) return;
 
         const wsUrl =
             import.meta.env.VITE_PRESENCE_WS_URL ||
@@ -57,6 +57,7 @@ const RoomLayout: React.FC = () => {
         const ws = new WebSocket(wsUrl);
 
         ws.onopen = () => {
+<<<<<<< HEAD
             if (disposed) {
                 ws.close(1000, 'stale');
                 return;
@@ -64,6 +65,11 @@ const RoomLayout: React.FC = () => {
             if (import.meta.env.DEV) {
                 console.debug('[presence] connected', { roomId });
             }
+=======
+            console.log('Presence WebSocket connected for room', roomSlug);
+            // Optional: If backend expects a join message
+            // ws.send(JSON.stringify({ type: 'join_room', roomId: room?.id }));
+>>>>>>> friend-frontend/main
         };
 
         ws.onmessage = (event) => {
@@ -84,9 +90,13 @@ const RoomLayout: React.FC = () => {
         };
 
         ws.onclose = () => {
+<<<<<<< HEAD
             if (import.meta.env.DEV && !disposed) {
                 console.debug('[presence] disconnected', { roomId });
             }
+=======
+            console.log('Presence WebSocket disconnected for room', roomSlug);
+>>>>>>> friend-frontend/main
         };
 
         return () => {
@@ -95,13 +105,13 @@ const RoomLayout: React.FC = () => {
                 ws.close(1000, 'leave');
             }
         };
-    }, [roomId, token]);
+    }, [roomSlug, token]);
 
     const handleJoin = async () => {
-        if (!roomId) return;
+        if (!roomSlug) return;
         setJoining(true);
         try {
-            await joinRoom(Number(roomId));
+            await joinRoom(roomSlug);
             toast.success(t('rooms.joined') || 'Вы вступили в комнату!');
         } catch (error) {
             toast.error(t('common.error'));
@@ -111,12 +121,12 @@ const RoomLayout: React.FC = () => {
     };
 
     const handleLeave = async () => {
-        if (!roomId) return;
+        if (!roomSlug) return;
         if (!window.confirm(t('rooms.leaveConfirm') || 'Вы уверены, что хотите покинуть комнату?')) return;
 
         setLeaving(true);
         try {
-            await leaveRoom(Number(roomId));
+            await leaveRoom(roomSlug);
             toast.success(t('rooms.leaveSuccess') || 'Вы покинули комнату');
         } catch (error) {
             toast.error(t('common.error'));
@@ -130,23 +140,23 @@ const RoomLayout: React.FC = () => {
 
     const navItems = [
         {
-            to: `/rooms/${roomId}`,
+            to: `/rooms/${roomSlug}`,
             icon: <MessageSquare size={20} />,
             label: t('rooms.discussions'),
             end: true
         },
         {
-            to: `/rooms/${roomId}/articles`,
+            to: `/rooms/${roomSlug}/articles`,
             icon: <FileText size={20} />,
             label: t('rooms.articles')
         },
         {
-            to: `/rooms/${roomId}/wiki`,
+            to: `/rooms/${roomSlug}/wiki`,
             icon: <BookOpen size={20} />,
             label: t('rooms.wiki')
         },
         {
-            to: `/rooms/${roomId}/members`,
+            to: `/rooms/${roomSlug}/members`,
             icon: <Users size={20} />,
             label: t('members.title')
         }
@@ -156,14 +166,14 @@ const RoomLayout: React.FC = () => {
         <div className={styles.roomLayout}>
             <aside className={styles.roomSidebar}>
                 <div className={styles.sidebarBrand}>
-                    <span className={styles.brandShort}>D</span>
-                    <span className={styles.brandFull}>DevHub</span>
+                    <span className={styles.brandShort}>S</span>
+                    <span className={styles.brandFull}>SkillHub</span>
                 </div>
 
                 <nav className={styles.sidebarNav}>
                     <button
                         className={styles.navLink}
-                        onClick={() => navigate(`/${room.directionId}/rooms`)}
+                        onClick={() => navigate(`/${room.directionSlug}/rooms`)}
                     >
                         <ArrowLeft size={20} />
                         <span>{t('common.back')}</span>
@@ -207,30 +217,32 @@ const RoomLayout: React.FC = () => {
                                 </div>
                             </div>
                         </div>
-
+ 
                         <div className={styles.headerActions}>
-                            {isMember(Number(roomId)) ? (
-                                <button
-                                    className={styles.leaveBtn}
-                                    onClick={handleLeave}
-                                    disabled={leaving}
-                                >
-                                    <LogOut size={16} />
-                                    <span>{leaving ? t('common.loading') : (t('rooms.leave') || 'Покинуть')}</span>
-                                </button>
-                            ) : (
-                                <button
-                                    className={styles.joinBtn}
-                                    onClick={handleJoin}
-                                    disabled={joining}
-                                >
-                                    {joining ? t('common.loading') : (
-                                        <>
-                                            <Users size={16} />
-                                            <span>{t('rooms.join') || 'Вступить в комнату'}</span>
-                                        </>
-                                    )}
-                                </button>
+                            {!(user?.role === 'ADMIN' || user?.role === 'MODERATOR') && (
+                                isMember(room.id) ? (
+                                    <button
+                                        className={styles.leaveBtn}
+                                        onClick={handleLeave}
+                                        disabled={leaving}
+                                    >
+                                        <LogOut size={16} />
+                                        <span>{leaving ? t('common.loading') : (t('rooms.leave') || 'Покинуть')}</span>
+                                    </button>
+                                ) : (
+                                    <button
+                                        className={styles.joinBtn}
+                                        onClick={handleJoin}
+                                        disabled={joining}
+                                    >
+                                        {joining ? t('common.loading') : (
+                                            <>
+                                                <Users size={16} />
+                                                <span>{t('rooms.join') || 'Вступить в комнату'}</span>
+                                            </>
+                                        )}
+                                    </button>
+                                )
                             )}
                         </div>
                     </div>

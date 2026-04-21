@@ -48,8 +48,13 @@
 }
 
 .actionBtn {
+<<<<<<< HEAD
     background: white;
     border: 1px solid #e2e8f0;
+=======
+    background: #f8fafc;
+    border: 1px solid #f1f5f9;
+>>>>>>> friend-frontend/main
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 0.75rem;
@@ -57,24 +62,51 @@
     align-items: center;
     justify-content: center;
     color: #64748b;
+<<<<<<< HEAD
     transition: all 0.2s;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+=======
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+>>>>>>> friend-frontend/main
 }
 
 .actionBtn:hover {
     color: #4f46e5;
+<<<<<<< HEAD
     border-color: #4f46e5;
     transform: translateY(-2px);
+=======
+    background: white;
+    border-color: #e2e8f0;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+>>>>>>> friend-frontend/main
 }
 
 .likeBtn {
     width: auto;
+<<<<<<< HEAD
     padding: 0 1rem;
     gap: 0.5rem;
+=======
+    padding: 0 1.25rem;
+    gap: 0.625rem;
+}
+
+.likeBtn.liked {
+    color: #ef4444;
+    background: #fff1f2;
+    border-color: #fee2e2;
+}
+
+.likeBtn.liked:hover {
+    border-color: #fecaca;
+>>>>>>> friend-frontend/main
 }
 
 .likeBtn span {
     font-size: 0.875rem;
+<<<<<<< HEAD
     font-weight: 700;
 }
 
@@ -95,6 +127,9 @@
 
 .bookmarkSaved:hover {
     color: #4338ca;
+=======
+    font-weight: 800;
+>>>>>>> friend-frontend/main
 }
 
 .mainContent {
@@ -166,6 +201,7 @@
     letter-spacing: -0.025em;
 }
 
+<<<<<<< HEAD
 .moderationNote {
     margin: -1.25rem 0 1.75rem;
     padding: 0.875rem 1rem;
@@ -177,6 +213,8 @@
     line-height: 1.5;
 }
 
+=======
+>>>>>>> friend-frontend/main
 .authorSection {
     display: flex;
     align-items: center;
@@ -468,8 +506,18 @@
 }
 
 @keyframes spin {
+<<<<<<< HEAD
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
+=======
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+>>>>>>> friend-frontend/main
 }
 
 .commentArea {
@@ -484,6 +532,23 @@
 
 .commentActions {
     display: flex;
+<<<<<<< HEAD
     justify-content: flex-end;
     margin-top: 1rem;
 }
+=======
+}
+
+.reportedItem {
+    color: #ef4444;
+    border-color: #fca5a5;
+    background-color: #fef2f2;
+}
+
+.reportedItem:hover {
+    color: #ef4444;
+    border-color: #fca5a5;
+    transform: none;
+    cursor: default;
+}
+>>>>>>> friend-frontend/main
